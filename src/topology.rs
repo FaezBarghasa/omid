@@ -20,7 +20,13 @@ pub struct TopologyDescriptor {
 impl TopologyDescriptor {
     /// Creates a new `TopologyDescriptor`.
     #[inline]
-    pub fn new(object_id: u16, object_type: u8, spatial_x: u16, spatial_y: u16, resolution: u8) -> Self {
+    pub fn new(
+        object_id: u16,
+        object_type: u8,
+        spatial_x: u16,
+        spatial_y: u16,
+        resolution: u8,
+    ) -> Self {
         Self {
             object_id,
             object_type,
@@ -36,23 +42,23 @@ impl TopologyDescriptor {
     #[inline]
     pub fn to_bytes(&self) -> [u8; 8] {
         let mut bytes = [0u8; 8];
-        
+
         let id_bytes = self.object_id.to_le_bytes();
         bytes[0] = id_bytes[0];
         bytes[1] = id_bytes[1];
-        
+
         bytes[2] = self.object_type;
-        
+
         let x_bytes = self.spatial_x.to_le_bytes();
         bytes[3] = x_bytes[0];
         bytes[4] = x_bytes[1];
-        
+
         let y_bytes = self.spatial_y.to_le_bytes();
         bytes[5] = y_bytes[0];
         bytes[6] = y_bytes[1];
-        
+
         bytes[7] = self.resolution;
-        
+
         bytes
     }
 
@@ -66,7 +72,7 @@ impl TopologyDescriptor {
         let spatial_x = u16::from_le_bytes([bytes[3], bytes[4]]);
         let spatial_y = u16::from_le_bytes([bytes[5], bytes[6]]);
         let resolution = bytes[7];
-        
+
         Self {
             object_id,
             object_type,

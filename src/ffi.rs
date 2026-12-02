@@ -4,13 +4,23 @@ use crate::topology::TopologyDescriptor;
 
 /// Creates a new `OmidPacket` with raw fields.
 #[unsafe(no_mangle)]
-pub extern "C" fn omid_packet_new(object_id: u16, event_type: u8, flags: u8, payload: u32) -> OmidPacket {
+pub extern "C" fn omid_packet_new(
+    object_id: u16,
+    event_type: u8,
+    flags: u8,
+    payload: u32,
+) -> OmidPacket {
     OmidPacket::new(object_id, event_type, flags, payload)
 }
 
 /// Creates a new `OmidPacket` carrying a 32-bit single-precision float.
 #[unsafe(no_mangle)]
-pub extern "C" fn omid_packet_new_f32(object_id: u16, event_type: u8, flags: u8, val: f32) -> OmidPacket {
+pub extern "C" fn omid_packet_new_f32(
+    object_id: u16,
+    event_type: u8,
+    flags: u8,
+    val: f32,
+) -> OmidPacket {
     if let Ok(evt) = EventType::try_from(event_type) {
         OmidPacket::new_f32(object_id, evt, OmidFlags(flags), val)
     } else {
@@ -20,7 +30,12 @@ pub extern "C" fn omid_packet_new_f32(object_id: u16, event_type: u8, flags: u8,
 
 /// Creates a new `OmidPacket` carrying a 32-bit signed integer.
 #[unsafe(no_mangle)]
-pub extern "C" fn omid_packet_new_i32(object_id: u16, event_type: u8, flags: u8, val: i32) -> OmidPacket {
+pub extern "C" fn omid_packet_new_i32(
+    object_id: u16,
+    event_type: u8,
+    flags: u8,
+    val: i32,
+) -> OmidPacket {
     if let Ok(evt) = EventType::try_from(event_type) {
         OmidPacket::new_i32(object_id, evt, OmidFlags(flags), val)
     } else {
@@ -30,7 +45,12 @@ pub extern "C" fn omid_packet_new_i32(object_id: u16, event_type: u8, flags: u8,
 
 /// Creates a new `OmidPacket` carrying a 32-bit unsigned integer.
 #[unsafe(no_mangle)]
-pub extern "C" fn omid_packet_new_u32(object_id: u16, event_type: u8, flags: u8, val: u32) -> OmidPacket {
+pub extern "C" fn omid_packet_new_u32(
+    object_id: u16,
+    event_type: u8,
+    flags: u8,
+    val: u32,
+) -> OmidPacket {
     if let Ok(evt) = EventType::try_from(event_type) {
         OmidPacket::new_u32(object_id, evt, OmidFlags(flags), val)
     } else {
@@ -40,7 +60,13 @@ pub extern "C" fn omid_packet_new_u32(object_id: u16, event_type: u8, flags: u8,
 
 /// Creates a new `OmidPacket` carrying two 16-bit coordinates (X and Y).
 #[unsafe(no_mangle)]
-pub extern "C" fn omid_packet_new_xy(object_id: u16, event_type: u8, flags: u8, x: u16, y: u16) -> OmidPacket {
+pub extern "C" fn omid_packet_new_xy(
+    object_id: u16,
+    event_type: u8,
+    flags: u8,
+    x: u16,
+    y: u16,
+) -> OmidPacket {
     if let Ok(evt) = EventType::try_from(event_type) {
         OmidPacket::new_xy(object_id, evt, OmidFlags(flags), x, y)
     } else {
@@ -51,17 +77,31 @@ pub extern "C" fn omid_packet_new_xy(object_id: u16, event_type: u8, flags: u8, 
 
 /// Creates a new `OmidPacket` representing haptic feedback.
 #[unsafe(no_mangle)]
-pub extern "C" fn omid_packet_new_haptic(object_id: u16, profile: u8, intensity: f32) -> OmidPacket {
+pub extern "C" fn omid_packet_new_haptic(
+    object_id: u16,
+    profile: u8,
+    intensity: f32,
+) -> OmidPacket {
     if let Ok(prof) = ForceProfile::try_from(profile) {
         OmidPacket::new_haptic(object_id, prof, intensity)
     } else {
-        OmidPacket::new(object_id, EventType::HapticFeedback as u8, profile, intensity.to_bits())
+        OmidPacket::new(
+            object_id,
+            EventType::HapticFeedback as u8,
+            profile,
+            intensity.to_bits(),
+        )
     }
 }
 
 /// Creates a new `OmidPacket` carrying a 12-bit ADC value.
 #[unsafe(no_mangle)]
-pub extern "C" fn omid_packet_new_adc12(object_id: u16, event_type: u8, flags: u8, val: u16) -> OmidPacket {
+pub extern "C" fn omid_packet_new_adc12(
+    object_id: u16,
+    event_type: u8,
+    flags: u8,
+    val: u16,
+) -> OmidPacket {
     if let Ok(evt) = EventType::try_from(event_type) {
         OmidPacket::new_adc12(object_id, evt, OmidFlags(flags), val)
     } else {
@@ -72,7 +112,12 @@ pub extern "C" fn omid_packet_new_adc12(object_id: u16, event_type: u8, flags: u
 
 /// Creates a new `OmidPacket` carrying a 16-bit ADC value.
 #[unsafe(no_mangle)]
-pub extern "C" fn omid_packet_new_adc16(object_id: u16, event_type: u8, flags: u8, val: u16) -> OmidPacket {
+pub extern "C" fn omid_packet_new_adc16(
+    object_id: u16,
+    event_type: u8,
+    flags: u8,
+    val: u16,
+) -> OmidPacket {
     if let Ok(evt) = EventType::try_from(event_type) {
         OmidPacket::new_adc16(object_id, evt, OmidFlags(flags), val)
     } else {
@@ -140,7 +185,11 @@ pub extern "C" fn omid_packet_payload_as_u32(packet: OmidPacket) -> u32 {
 /// The caller must ensure that `out_x` and `out_y` are either null or point to valid, writable
 /// 16-bit memory locations.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn omid_packet_payload_as_xy(packet: OmidPacket, out_x: *mut u16, out_y: *mut u16) {
+pub unsafe extern "C" fn omid_packet_payload_as_xy(
+    packet: OmidPacket,
+    out_x: *mut u16,
+    out_y: *mut u16,
+) {
     let (x, y) = packet.payload_as_xy();
     unsafe {
         if !out_x.is_null() {
@@ -187,7 +236,12 @@ pub extern "C" fn omid_packet_haptic_force_profile(packet: OmidPacket) -> i32 {
 
 /// Helper to construct a flags byte.
 #[unsafe(no_mangle)]
-pub extern "C" fn omid_flags_new(touched: bool, raw_data: bool, direction: bool, timer_delta: u8) -> u8 {
+pub extern "C" fn omid_flags_new(
+    touched: bool,
+    raw_data: bool,
+    direction: bool,
+    timer_delta: u8,
+) -> u8 {
     OmidFlags::new(touched, raw_data, direction, timer_delta).0
 }
 
@@ -217,7 +271,13 @@ pub extern "C" fn omid_flags_timer_delta(flags: u8) -> u8 {
 
 /// Creates a new `TopologyDescriptor`.
 #[unsafe(no_mangle)]
-pub extern "C" fn omid_topology_new(object_id: u16, object_type: u8, spatial_x: u16, spatial_y: u16, resolution: u8) -> TopologyDescriptor {
+pub extern "C" fn omid_topology_new(
+    object_id: u16,
+    object_type: u8,
+    spatial_x: u16,
+    spatial_y: u16,
+    resolution: u8,
+) -> TopologyDescriptor {
     TopologyDescriptor::new(object_id, object_type, spatial_x, spatial_y, resolution)
 }
 

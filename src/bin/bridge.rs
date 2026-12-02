@@ -1,13 +1,13 @@
 #[cfg(feature = "bridge")]
-use std::sync::Arc;
-#[cfg(feature = "bridge")]
-use std::time::Duration;
-#[cfg(feature = "bridge")]
-use omid::{OmidHostDispatcher, DispatcherStats, Midi1Translator};
+use midir::{MidiInput, MidiOutput};
 #[cfg(feature = "bridge")]
 use omid::queue::SpscRingBuffer;
 #[cfg(feature = "bridge")]
-use midir::{MidiInput, MidiOutput};
+use omid::{DispatcherStats, Midi1Translator, OmidHostDispatcher};
+#[cfg(feature = "bridge")]
+use std::sync::Arc;
+#[cfg(feature = "bridge")]
+use std::time::Duration;
 
 #[cfg(feature = "bridge")]
 fn run_bridge() -> Result<(), Box<dyn std::error::Error>> {
@@ -35,7 +35,7 @@ fn run_bridge() -> Result<(), Box<dyn std::error::Error>> {
 
         let dispatcher_clone = Arc::clone(&dispatcher);
         let rx_queues_clone = rx_queues.clone();
-        
+
         let connection = midi_in.connect(
             &in_ports[0],
             "omid-read-input",
@@ -67,7 +67,7 @@ fn run_bridge() -> Result<(), Box<dyn std::error::Error>> {
     let running = Arc::new(std::sync::atomic::AtomicBool::new(true));
     let r_clone = Arc::clone(&running);
     let tx_queue_clone = tx_queue.clone();
-    
+
     let poll_thread = std::thread::spawn(move || {
         while r_clone.load(std::sync::atomic::Ordering::Relaxed) {
             if let Some(packet) = tx_queue_clone.pop() {

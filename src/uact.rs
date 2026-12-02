@@ -1,5 +1,5 @@
-use crate::packet::OmidPacket;
 use crate::error::OmidError;
+use crate::packet::OmidPacket;
 
 /// A single UACT (Unified Audio & Control Transport) Frame block.
 ///
@@ -109,7 +109,9 @@ impl<const C: usize> UactDemuxer<C> {
         if self.head == self.tail {
             let mut read_idx = 0;
             while bytes.len() - read_idx >= frame_size {
-                if let Ok(frame) = UactFrame::<C>::from_bytes(&bytes[read_idx..read_idx + frame_size]) {
+                if let Ok(frame) =
+                    UactFrame::<C>::from_bytes(&bytes[read_idx..read_idx + frame_size])
+                {
                     frame_callback(frame);
                 }
                 read_idx += frame_size;
@@ -148,7 +150,9 @@ impl<const C: usize> UactDemuxer<C> {
 
         // Process all complete frames from the accumulator buffer
         while self.tail - self.head >= frame_size {
-            if let Ok(frame) = UactFrame::<C>::from_bytes(&self.buffer[self.head..self.head + frame_size]) {
+            if let Ok(frame) =
+                UactFrame::<C>::from_bytes(&self.buffer[self.head..self.head + frame_size])
+            {
                 frame_callback(frame);
             }
             self.head += frame_size;

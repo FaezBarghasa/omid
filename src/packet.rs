@@ -149,7 +149,12 @@ impl OmidPacket {
 
     /// Constructs an `OmidPacket` carrying a 32-bit single-precision float payload.
     #[inline]
-    pub fn new_f32(object_id: u16, event_type: EventType, flags: impl Into<OmidFlags>, val: f32) -> Self {
+    pub fn new_f32(
+        object_id: u16,
+        event_type: EventType,
+        flags: impl Into<OmidFlags>,
+        val: f32,
+    ) -> Self {
         let f: OmidFlags = flags.into();
         Self {
             object_id,
@@ -161,7 +166,12 @@ impl OmidPacket {
 
     /// Constructs an `OmidPacket` carrying a 32-bit signed integer payload.
     #[inline]
-    pub fn new_i32(object_id: u16, event_type: EventType, flags: impl Into<OmidFlags>, val: i32) -> Self {
+    pub fn new_i32(
+        object_id: u16,
+        event_type: EventType,
+        flags: impl Into<OmidFlags>,
+        val: i32,
+    ) -> Self {
         let f: OmidFlags = flags.into();
         Self {
             object_id,
@@ -173,7 +183,13 @@ impl OmidPacket {
 
     /// Constructs an `OmidPacket` carrying two 16-bit unsigned coordinates (X and Y).
     #[inline]
-    pub fn new_xy(object_id: u16, event_type: EventType, flags: impl Into<OmidFlags>, x: u16, y: u16) -> Self {
+    pub fn new_xy(
+        object_id: u16,
+        event_type: EventType,
+        flags: impl Into<OmidFlags>,
+        x: u16,
+        y: u16,
+    ) -> Self {
         let f: OmidFlags = flags.into();
         let payload = (x as u32) | ((y as u32) << 16);
         Self {
@@ -186,7 +202,12 @@ impl OmidPacket {
 
     /// Constructs an `OmidPacket` carrying a raw 32-bit unsigned integer payload.
     #[inline]
-    pub fn new_u32(object_id: u16, event_type: EventType, flags: impl Into<OmidFlags>, val: u32) -> Self {
+    pub fn new_u32(
+        object_id: u16,
+        event_type: EventType,
+        flags: impl Into<OmidFlags>,
+        val: u32,
+    ) -> Self {
         let f: OmidFlags = flags.into();
         Self {
             object_id,
@@ -227,7 +248,12 @@ impl OmidPacket {
 
     /// Constructs a packet containing a raw 12-bit ADC value, setting the RAW_DATA flag.
     #[inline]
-    pub fn new_adc12(object_id: u16, event_type: EventType, flags: impl Into<OmidFlags>, val: u16) -> Self {
+    pub fn new_adc12(
+        object_id: u16,
+        event_type: EventType,
+        flags: impl Into<OmidFlags>,
+        val: u16,
+    ) -> Self {
         let mut f: OmidFlags = flags.into();
         f.0 |= OmidFlags::RAW_DATA;
         let capped_val = val & 0x0FFF;
@@ -241,7 +267,12 @@ impl OmidPacket {
 
     /// Constructs a packet containing a raw 16-bit ADC value, setting the RAW_DATA flag.
     #[inline]
-    pub fn new_adc16(object_id: u16, event_type: EventType, flags: impl Into<OmidFlags>, val: u16) -> Self {
+    pub fn new_adc16(
+        object_id: u16,
+        event_type: EventType,
+        flags: impl Into<OmidFlags>,
+        val: u16,
+    ) -> Self {
         let mut f: OmidFlags = flags.into();
         f.0 |= OmidFlags::RAW_DATA;
         Self {

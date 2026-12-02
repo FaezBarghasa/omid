@@ -1,6 +1,6 @@
+use crate::error::OmidError;
 use core::cell::UnsafeCell;
 use core::sync::atomic::{AtomicUsize, Ordering};
-use crate::error::OmidError;
 
 #[repr(align(64))]
 struct CacheLineIndex {
@@ -44,13 +44,21 @@ unsafe impl<T: Copy + Send, const N: usize> Sync for SpscRingBuffer<T, N> {}
 impl<T: Copy, const N: usize> SpscRingBuffer<T, N> {
     // Compile-time check ensuring the capacity is a power of two.
     const _CHECK_POWER_OF_TWO: () = {
-        assert!(N > 0 && (N & (N - 1)) == 0, "SpscRingBuffer capacity N must be a power of two");
+        assert!(
+            N > 0 && (N & (N - 1)) == 0,
+            "SpscRingBuffer capacity N must be a power of two"
+        );
     };
 
     /// Creates a new, empty `SpscRingBuffer`.
     #[inline]
     pub fn new() -> Self {
-        let _ = Self::_CHECK_POWER_OF_TWO;
+        const {
+            assert!(
+                N > 0 && (N & (N - 1)) == 0,
+                "SpscRingBuffer capacity N must be a power of two"
+            );
+        }
         Self {
             buffer: UnsafeCell::new([None; N]),
             write_idx: CacheLineIndex::new(0),
@@ -77,7 +85,8 @@ impl<T: Copy, const N: usize> SpscRingBuffer<T, N> {
             let buffer_ptr = self.buffer.get();
             (*buffer_ptr)[current_write & mask] = Some(item);
         }
-        self.write_idx.store(current_write.wrapping_add(1), Ordering::Release);
+        self.write_idx
+            .store(current_write.wrapping_add(1), Ordering::Release);
         Ok(())
     }
 
@@ -98,12 +107,13 @@ impl<T: Copy, const N: usize> SpscRingBuffer<T, N> {
 
         unsafe {
             let buffer_ptr = self.buffer.get();
-            for i in 0..count {
-                (*buffer_ptr)[(current_write + i) & mask] = Some(items[i]);
+            for (i, &item) in items.iter().take(count).enumerate() {
+                (*buffer_ptr)[(current_write + i) & mask] = Some(item);
             }
         }
 
-        self.write_idx.store(current_write.wrapping_add(count), Ordering::Release);
+        self.write_idx
+            .store(current_write.wrapping_add(count), Ordering::Release);
         count
     }
 
@@ -134,7 +144,8 @@ impl<T: Copy, const N: usize> SpscRingBuffer<T, N> {
             let buffer_ptr = self.buffer.get();
             (*buffer_ptr)[current_read & mask]
         };
-        self.read_idx.store(current_read.wrapping_add(1), Ordering::Release);
+        self.read_idx
+            .store(current_read.wrapping_add(1), Ordering::Release);
         item
     }
 
@@ -155,14 +166,15 @@ impl<T: Copy, const N: usize> SpscRingBuffer<T, N> {
 
         unsafe {
             let buffer_ptr = self.buffer.get();
-            for i in 0..count {
+            for (i, slot) in dest.iter_mut().take(count).enumerate() {
                 if let Some(item) = (*buffer_ptr)[(current_read + i) & mask] {
-                    dest[i] = item;
+                    *slot = item;
                 }
             }
         }
 
-        self.read_idx.store(current_read.wrapping_add(count), Ordering::Release);
+        self.read_idx
+            .store(current_read.wrapping_add(count), Ordering::Release);
         count
     }
 }

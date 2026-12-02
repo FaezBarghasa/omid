@@ -1,15 +1,15 @@
-use std::prelude::v1::*;
-use std::format;
-use core::sync::atomic::{AtomicBool, AtomicUsize, AtomicU64, Ordering};
-use std::sync::Arc;
-use std::sync::RwLock;
-use std::collections::HashMap;
-use std::thread::{self, JoinHandle};
-use std::time::Instant;
-use crate::packet::OmidPacket;
-use crate::queue::SpscRingBuffer;
 use crate::error::OmidError;
 use crate::event::OmidFlags;
+use crate::packet::OmidPacket;
+use crate::queue::SpscRingBuffer;
+use core::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::collections::HashMap;
+use std::format;
+use std::prelude::v1::*;
+use std::sync::Arc;
+use std::sync::RwLock;
+use std::thread::{self, JoinHandle};
+use std::time::Instant;
 
 #[cfg(target_os = "linux")]
 mod affinity {
@@ -41,11 +41,7 @@ mod affinity {
             unsafe {
                 let thread = pthread_self();
                 let res = pthread_setaffinity_np(thread, mem::size_of::<cpu_set_t>(), &cpuset);
-                if res == 0 {
-                    Ok(())
-                } else {
-                    Err(res)
-                }
+                if res == 0 { Ok(()) } else { Err(res) }
             }
         } else {
             Err(-1)
@@ -268,18 +264,18 @@ impl OmidHostDispatcher {
         last_rtt_us: &AtomicU64,
     ) {
         // Measure latency if this was a response/echo from the device
-        if let Ok(mut guard) = sent_timestamps.write() {
-            if let Some(sent_time) = guard.remove(&packet.object_id) {
-                let rtt = sent_time.elapsed().as_micros() as u64;
-                last_rtt_us.store(rtt, Ordering::Relaxed);
-            }
+        if let Ok(mut guard) = sent_timestamps.write()
+            && let Some(sent_time) = guard.remove(&packet.object_id)
+        {
+            let rtt = sent_time.elapsed().as_micros() as u64;
+            last_rtt_us.store(rtt, Ordering::Relaxed);
         }
 
         // Execute user DSP callback if registered
-        if let Ok(guard) = callbacks.read() {
-            if let Some(cb) = guard.get(&packet.object_id) {
-                cb(packet);
-            }
+        if let Ok(guard) = callbacks.read()
+            && let Some(cb) = guard.get(&packet.object_id)
+        {
+            cb(packet);
         }
 
         let event_type = packet.event();

@@ -8,8 +8,14 @@
 #[cfg(any(feature = "std", test))]
 extern crate std;
 
+/// Structured library error types.
+pub mod error;
 /// Packet configuration and type definitions.
 pub mod event;
+/// Universal Foreign Function Interface C-bindings.
+pub mod ffi;
+/// MIDI 1.0 and 2.0 conversion utilities.
+pub mod midi;
 /// Packet layout and payload conversion APIs.
 pub mod packet;
 /// High-performance SPSC lock-free queues.
@@ -18,12 +24,6 @@ pub mod queue;
 pub mod topology;
 /// Unified Audio & Control multiplexed transport APIs.
 pub mod uact;
-/// Universal Foreign Function Interface C-bindings.
-pub mod ffi;
-/// Structured library error types.
-pub mod error;
-/// MIDI 1.0 and 2.0 conversion utilities.
-pub mod midi;
 
 /// Dispatcher loop and thread pinning tools.
 #[cfg(feature = "std")]
@@ -33,17 +33,19 @@ pub mod dispatcher;
 pub mod driver;
 
 // Re-export core types for convenience
-pub use event::{OmidEventType, OmidFlags, ForceProfile};
+pub use error::OmidError;
+pub use event::{ForceProfile, OmidEventType, OmidFlags};
+pub use midi::{Midi1Translator, Midi2UmpTranslator};
 pub use packet::OmidPacket;
 pub use topology::TopologyDescriptor;
-pub use uact::{UactFrame, UactDemuxer, ClockSynchronizer};
-pub use error::OmidError;
-pub use midi::{Midi1Translator, Midi2UmpTranslator};
+pub use uact::{ClockSynchronizer, UactDemuxer, UactFrame};
 
 #[cfg(feature = "std")]
-pub use dispatcher::{OmidHostDispatcher, DispatcherStats};
+pub use dispatcher::{DispatcherStats, OmidHostDispatcher};
 #[cfg(feature = "std")]
-pub use driver::{OmidDriver, MockHardwareDriver, LinuxDriver, WindowsDriver, MacosDriver, BleDriver, WifiDriver};
+pub use driver::{
+    BleDriver, LinuxDriver, MacosDriver, MockHardwareDriver, OmidDriver, WifiDriver, WindowsDriver,
+};
 
 #[cfg(test)]
 mod tests {
@@ -57,12 +59,15 @@ mod tests {
     fn test_packet_f32_roundtrip() {
         let flags = OmidFlags::new(true, false, false, 15);
         let packet = OmidPacket::new_f32(0x1234, OmidEventType::AbsoluteChange, flags, 0.75f32);
-        
+
         let bytes = packet.to_bytes();
         let parsed = OmidPacket::from_bytes(&bytes);
-        
+
         assert_eq!(parsed.object_id, 0x1234);
-        assert_eq!(parsed.typed_event_type(), Some(OmidEventType::AbsoluteChange));
+        assert_eq!(
+            parsed.typed_event_type(),
+            Some(OmidEventType::AbsoluteChange)
+        );
         assert!(parsed.typed_flags().is_touched());
         assert!(!parsed.typed_flags().is_raw_data());
         assert_eq!(parsed.typed_flags().timer_delta(), 15);
@@ -73,10 +78,10 @@ mod tests {
     fn test_packet_xy_roundtrip() {
         let flags = OmidFlags::new(false, true, true, 0);
         let packet = OmidPacket::new_xy(0xABCD, OmidEventType::AbsoluteChange, flags, 1000, 2000);
-        
+
         let bytes = packet.to_bytes();
         let parsed = OmidPacket::from_bytes(&bytes);
-        
+
         assert_eq!(parsed.object_id, 0xABCD);
         assert!(!parsed.typed_flags().is_touched());
         assert!(parsed.typed_flags().is_raw_data());
@@ -89,7 +94,7 @@ mod tests {
         let desc = TopologyDescriptor::new(0x4321, 0x02, 65000, 12000, 12);
         let bytes = desc.to_bytes();
         let parsed = TopologyDescriptor::from_bytes(&bytes);
-        
+
         assert_eq!(parsed.object_id, 0x4321);
         assert_eq!(parsed.object_type, 0x02);
         assert_eq!(parsed.spatial_x, 65000);
@@ -105,7 +110,10 @@ mod tests {
 
         assert_eq!(parsed.object_id, 0x5678);
         assert_eq!(parsed.event(), EventType::HapticFeedback);
-        assert_eq!(parsed.haptic_force_profile(), Ok(ForceProfile::SpringTension));
+        assert_eq!(
+            parsed.haptic_force_profile(),
+            Ok(ForceProfile::SpringTension)
+        );
         assert_eq!(parsed.haptic_intensity(), 0.85f32);
     }
 
@@ -130,9 +138,9 @@ mod tests {
     #[test]
     #[cfg(feature = "std")]
     fn test_dispatcher_routing() {
+        use crate::queue::SpscRingBuffer;
         use std::sync::Arc;
         use std::sync::atomic::Ordering;
-        use crate::queue::SpscRingBuffer;
 
         let stats = Arc::new(DispatcherStats::default());
         let q0 = Arc::new(SpscRingBuffer::new());
@@ -140,7 +148,8 @@ mod tests {
         let queues = std::vec![q0.clone(), q1.clone()];
         let tx_queue = Arc::new(SpscRingBuffer::new());
 
-        let dispatcher = OmidHostDispatcher::new(2, queues.clone(), tx_queue.clone(), stats.clone());
+        let dispatcher =
+            OmidHostDispatcher::new(2, queues.clone(), tx_queue.clone(), stats.clone());
 
         // Dispatch a KeyPress on object_id 0 (should route to q0: 0 % 2 == 0)
         let flags = OmidFlags::new(false, false, false, 0);
@@ -194,9 +203,13 @@ mod tests {
         let mut demuxer = UactDemuxer::<2>::new();
         let mut frames_parsed = std::vec![];
         // Feed in two halves
-        demuxer.process_bytes(&buffer[..8], |f| frames_parsed.push(f)).unwrap();
+        demuxer
+            .process_bytes(&buffer[..8], |f| frames_parsed.push(f))
+            .unwrap();
         assert_eq!(frames_parsed.len(), 0); // shouldn't parse a full frame yet
-        demuxer.process_bytes(&buffer[8..], |f| frames_parsed.push(f)).unwrap();
+        demuxer
+            .process_bytes(&buffer[8..], |f| frames_parsed.push(f))
+            .unwrap();
         assert_eq!(frames_parsed.len(), 1);
         assert_eq!(frames_parsed[0], frame);
 
@@ -206,7 +219,7 @@ mod tests {
         let seconds = sync.timer_delta_to_seconds(16);
         let expected_seconds = 16.0 / 122880000.0;
         assert!((seconds - expected_seconds).abs() < 1e-12);
-        
+
         let sample_offset = sync.sample_offset(16);
         let expected_sample_offset = expected_seconds * 192000.0;
         assert!((sample_offset - expected_sample_offset).abs() < 1e-12);
@@ -222,7 +235,10 @@ mod tests {
         let flags = OmidFlags::new(false, false, false, 0);
         let p = OmidPacket::new_adc12(5, EventType::AbsoluteChange, flags, 4000);
         driver.submit_control(p).unwrap();
-        assert_eq!(driver.hardware.ep1_out.pop().unwrap().payload_as_adc12(), 4000);
+        assert_eq!(
+            driver.hardware.ep1_out.pop().unwrap().payload_as_adc12(),
+            4000
+        );
 
         // Test polling of control packets (should pop from ep1_in)
         driver.hardware.ep1_in.push(p).unwrap();
@@ -253,7 +269,7 @@ mod tests {
     fn test_ble_driver() {
         let hardware = MockHardwareDriver::new();
         let mut driver = BleDriver::new(hardware, true, 256, true);
-        
+
         // Assert initial state
         assert!(!driver.is_connected());
         assert_eq!(driver.mtu(), 256);
@@ -268,18 +284,27 @@ mod tests {
         driver.connect();
         assert!(driver.is_connected());
         driver.submit_control(p).unwrap();
-        assert_eq!(driver.hardware.ep1_out.pop().unwrap().payload_as_adc16(), 1000);
+        assert_eq!(
+            driver.hardware.ep1_out.pop().unwrap().payload_as_adc16(),
+            1000
+        );
 
         // MTU negotiations
         assert_eq!(driver.negotiate_mtu(600), 512); // Clamped at 512
-        assert_eq!(driver.negotiate_mtu(10), 23);   // Clamped at 23
+        assert_eq!(driver.negotiate_mtu(10), 23); // Clamped at 23
     }
 
     #[test]
     #[cfg(feature = "std")]
     fn test_wifi_driver() {
         let hardware = MockHardwareDriver::new();
-        let driver = WifiDriver::new(hardware, true, std::string::String::from("127.0.0.1"), 8000, true);
+        let driver = WifiDriver::new(
+            hardware,
+            true,
+            std::string::String::from("127.0.0.1"),
+            8000,
+            true,
+        );
 
         // Assert initial state
         assert!(!driver.is_connected());
@@ -350,8 +375,9 @@ mod tests {
         let queues = std::vec![q0.clone()];
         let tx_queue = Arc::new(SpscRingBuffer::new());
 
-        let dispatcher = OmidHostDispatcher::new(1, queues.clone(), tx_queue.clone(), stats.clone());
-        
+        let dispatcher =
+            OmidHostDispatcher::new(1, queues.clone(), tx_queue.clone(), stats.clone());
+
         let called = Arc::new(core::sync::atomic::AtomicBool::new(false));
         let called_clone = Arc::clone(&called);
         dispatcher.register_callback(42, move |packet| {
@@ -371,7 +397,7 @@ mod tests {
 
         assert!(called.load(Ordering::Relaxed));
         let _rtt = dispatcher.last_rtt_micros();
-        
+
         dispatcher.shutdown();
     }
 }

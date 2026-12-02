@@ -1,12 +1,12 @@
+use crate::error::OmidError;
+use crate::packet::OmidPacket;
+use crate::queue::SpscRingBuffer;
+use core::sync::atomic::{AtomicBool, Ordering};
+use std::io::{Read, Write};
+use std::net::{TcpStream, UdpSocket};
 use std::prelude::v1::*;
 use std::sync::Arc;
 use std::sync::Mutex;
-use std::net::{TcpStream, UdpSocket};
-use std::io::{Read, Write};
-use core::sync::atomic::{AtomicBool, Ordering};
-use crate::packet::OmidPacket;
-use crate::queue::SpscRingBuffer;
-use crate::error::OmidError;
 
 /// Core interface for high-performance OMID driver transport.
 pub trait OmidDriver {

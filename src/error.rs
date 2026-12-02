@@ -27,7 +27,10 @@ impl fmt::Display for OmidError {
             Self::QueueOverflow => write!(f, "Queue Overflow - DSP Buffer Saturated"),
             Self::BufferTooSmall => write!(f, "Destination buffer too small"),
             Self::BufferUnderflow => write!(f, "Source buffer underflow"),
-            Self::BufferOverflow => write!(f, "Internal buffer overflow: leftover chunk exceeds capacity"),
+            Self::BufferOverflow => write!(
+                f,
+                "Internal buffer overflow: leftover chunk exceeds capacity"
+            ),
             Self::NotConnected => write!(f, "Device is not connected"),
             Self::NoWorkerQueues => write!(f, "No worker queues available"),
             Self::InvalidForceProfile(raw) => write!(f, "Invalid force profile: {:#04x}", raw),

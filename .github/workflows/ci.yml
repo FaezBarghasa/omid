@@ -15,17 +15,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
+      - name: Install System Dependencies (ALSA for midir)
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
       - name: Install Rust Stable
         uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
-          
-      - name: Cargo Check
-        run: cargo check --all-targets --all-features
-        
+      - uses: Swatinem/rust-cache@v2
+      - name: Format Check
+        run: cargo fmt --all -- --check
       - name: Cargo Clippy
         run: cargo clippy --all-targets --all-features -- -D warnings
-        
       - name: Cargo Test
         run: cargo test --all-features
+      - name: Cargo Doc
+        run: cargo doc --no-deps --all-features

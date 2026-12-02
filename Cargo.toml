@@ -2,8 +2,14 @@
 name = "omid"
 version = "0.2.2"
 edition = "2024"
+authors = ["Faez Barghasa <faez.barghasa.org@gmail.com>"]
 description = "Omid (Object-MIDI) Protocol no_std core library"
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/FaezBarghasa/omid"
+documentation = "https://docs.rs/omid"
+readme = "README.md"
+keywords = ["midi", "omid", "no-std", "audio", "protocol"]
+categories = ["embedded", "no-std", "multimedia::audio"]
 
 [dependencies]
 midir = { version = "0.9.1", optional = true }

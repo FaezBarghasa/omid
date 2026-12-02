@@ -1,6 +1,6 @@
-use crate::packet::OmidPacket;
-use crate::event::{EventType, OmidFlags};
 use crate::error::OmidError;
+use crate::event::{EventType, OmidFlags};
+use crate::packet::OmidPacket;
 
 /// Translates standard MIDI 1.0 messages to OMID packets and vice-versa.
 pub struct Midi1Translator;
@@ -36,23 +36,43 @@ impl Midi1Translator {
                 let velocity = byte2;
                 if velocity > 0 {
                     let intensity = (velocity as f32) / 127.0;
-                    Ok(OmidPacket::new_f32(object_id, EventType::KeyPress, flags, intensity))
+                    Ok(OmidPacket::new_f32(
+                        object_id,
+                        EventType::KeyPress,
+                        flags,
+                        intensity,
+                    ))
                 } else {
                     // Velocity 0 is treated as Note Off / KeyRelease
-                    Ok(OmidPacket::new_f32(object_id, EventType::KeyRelease, flags, 0.0))
+                    Ok(OmidPacket::new_f32(
+                        object_id,
+                        EventType::KeyRelease,
+                        flags,
+                        0.0,
+                    ))
                 }
             }
             0x80 => {
                 // Note Off
                 let velocity = byte2;
                 let release_velocity = (velocity as f32) / 127.0;
-                Ok(OmidPacket::new_f32(object_id, EventType::KeyRelease, flags, release_velocity))
+                Ok(OmidPacket::new_f32(
+                    object_id,
+                    EventType::KeyRelease,
+                    flags,
+                    release_velocity,
+                ))
             }
             0xB0 => {
                 // Control Change
                 let val = byte2;
                 let norm_val = (val as f32) / 127.0;
-                Ok(OmidPacket::new_f32(object_id, EventType::AbsoluteChange, flags, norm_val))
+                Ok(OmidPacket::new_f32(
+                    object_id,
+                    EventType::AbsoluteChange,
+                    flags,
+                    norm_val,
+                ))
             }
             0xE0 => {
                 // Pitch Bend (14-bit value)
@@ -62,7 +82,12 @@ impl Midi1Translator {
                 let norm_bend = (bend as f32) / 16383.0;
                 // Use a dedicated object_id for Pitch Bend on this channel
                 let pb_object_id = ((channel as u16) << 8) | 0xFF;
-                Ok(OmidPacket::new_f32(pb_object_id, EventType::AbsoluteChange, flags, norm_bend))
+                Ok(OmidPacket::new_f32(
+                    pb_object_id,
+                    EventType::AbsoluteChange,
+                    flags,
+                    norm_bend,
+                ))
             }
             _ => Err(OmidError::IoError),
         }
